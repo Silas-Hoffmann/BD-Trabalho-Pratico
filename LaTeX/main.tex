@@ -1,0 +1,243 @@
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+\usepackage{graphicx,url}
+\usepackage{svg}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{float}
+
+% Configuração para exibição formatada dos scripts SQL
+\lstdefinestyle{sqlstyle}{
+    language=SQL,
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{blue}\bfseries,
+    stringstyle=\color{teal},
+    commentstyle=\color{gray}\itshape,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    stepnumber=1,
+    numbersep=8pt,
+    backgroundcolor=\color{black!3},
+    frame=single,
+    rulecolor=\color{black!20},
+    breaklines=true,
+    breakatwhitespace=true,
+    showstringspaces=false,
+    tabsize=2,
+    extendedchars=true,
+    literate={á}{{\'a}}1 {ã}{{\~a}}1 {â}{{\^a}}1 {é}{{\'e}}1 {ê}{{\^e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {õ}{{\~o}}1 {ô}{{\^o}}1 {ú}{{\'u}}1 {ç}{{\c{c}}}1 {Á}{{\'A}}1 {Ã}{{\~A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ç}{{\c{C}}}1
+}
+
+\sloppy
+
+\title{Trabalho Prático de Banco de Dados: Sistema de Gestão de Doações -- Campanha Natal Solidário}
+
+\author{Silas Hoffmann Reis Viana\inst{1}}
+
+\address{Instituto de Informática -- Pontifícia Universidade Católica de Minas Gerais
+  (PUC Minas)\\
+  Caixa Postal 30.535-060 -- Belo Horizonte -- MG -- Brasil
+  \email{silasrviana@gmail.com}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+  This paper presents the modeling and implementation of a relational database for the \textbf{Natal Solidário} campaign, promoted by the University Pastoral of PUC Minas to collect non-perishable food and distribute it to families and institutions in situations of social vulnerability. Based on requirements gathered from pastoral units through interviews and questionnaires, the project reconciles real operational rules, such as food expiration screening, flexible assembly of deliveries without a standard kit, and compliance with the Brazilian General Data Protection Law (LGPD) through anonymous records, with the academic requirements for donor and recipient traceability. The system was structured across the Conceptual (8 entities in Peter Chen notation), Logical (10 relational tables), and Implementation (Crow's Foot notation) levels, and was physically built and populated in the PostgreSQL DBMS with visual validation in DBeaver CE.
+\end{abstract}
+
+\begin{resumo} 
+  Este trabalho apresenta a modelagem e a implementação de um banco de dados relacional para a campanha \textbf{Natal Solidário}, promovida pela Pastoral Universitária da PUC Minas para arrecadar alimentos não perecíveis e destiná-los a famílias e instituições em situação de vulnerabilidade social. A partir do levantamento de requisitos realizado junto às unidades pastorais por meio de entrevista e questionário, o projeto concilia regras operacionais reais, como a triagem de validade dos alimentos, a montagem flexível de entregas sem kit padrão e a adequação à Lei Geral de Proteção de Dados Pessoais (LGPD) por meio de registros anônimos, com as exigências acadêmicas de rastreabilidade de doadores e receptores. O sistema foi estruturado nos níveis Conceitual (8 entidades em notação Peter Chen), Lógico (10 tabelas relacionais) e de Implementação (notação Pé-de-Galinha), sendo fisicamente construído e populado no SGBD PostgreSQL com validação visual no DBeaver CE.
+\end{resumo}
+
+\section{Introdução} \label{sec:introducao}
+
+Esse trabalho prático modela a campanha \textbf{Natal Solidário}, da Pastoral Universitária da PUC Minas, que arrecada alimentos não perecíveis nos campi e os encaminha a pessoas atendidas pelos Projetos de Extensão. As informações foram levantadas em uma visita à Pastoral do Campus Coração Eucarístico e em um questionário de 10 perguntas enviado por e-mail à Pastoral do Campus São Gabriel, sobre arrecadação, doadores, beneficiários, distribuição e registros mantidos.
+
+Na prática, os doadores levam os alimentos aos pontos de coleta ou os entregam aos alunos extensionistas, que recolhem nas salas de aula. Os produtos vencidos são descartados no recebimento e os produtos adequados são armazenados em um ambiente limpo e organizado. Ao fim da campanha, professores e extensionistas (ou a própria Pastoral) definem caso a caso o que cada família ou instituição recebe e organizam a entrega.
+
+Por causa da Lei Geral de Proteção de Dados Pessoais (LGPD), a Pastoral não coleta dados de doadores nem de beneficiários e registra apenas o período da campanha, a quantidade aproximada arrecadada e o número de beneficiados. Como o enunciado exige o registro de doadores e receptores, o modelo considera um cenário em que esses dados são coletados, admitindo doadores anônimos para representar o caso real.
+
+\section{Descrição de Minimundo}
+
+A campanha ocorre em vários \textbf{Campi Pastorais}, cada um com nome, endereço (rua, número, bairro e CEP), telefone (quando disponível) e ponto de coleta principal, onde os donativos ficam armazenados até a entrega.
+
+Os \textbf{Doadores} podem ser da comunidade acadêmica ou externos (pessoas físicas ou empresas), e deles se registram CPF/CNPJ, nome, e-mail, telefone e tipo, podendo ser do tipo anônimo (caso em que os dados pessoais e de contato não são registrados). Cada \textbf{Doação} é feita por um doador, em uma data, e recebida por um campus. Uma doação contém um ou mais \textbf{Itens} de alimentos não perecíveis (exemplos: arroz, feijão, óleo), cada um pertencente a uma \textbf{Categoria de Item} (exemplos: Grãos, Massas, Enlatados). Para cada item da doação, registra-se a quantidade e a data de validade. Quando há embalagens com validades diferentes, registra-se a mais próxima. Itens vencidos não são registrados, pois são descartados.
+
+Os \textbf{Receptores} são famílias ou instituições (obras sociais e entidades ligadas a projetos), dos quais se registram documento (CPF/NIS ou CNPJ, quando informado), nome, endereço, tipo e quantidade de dependentes, admitindo também registros anônimos em conformidade com a Lei Geral de Proteção de Dados (LGPD). Cada \textbf{Distribuição} registra a data da entrega, o campus de origem, o receptor atendido e a quantidade de cada item entregue, já que não há kit padrão. Uma distribuição pode ser articulada por um \textbf{Projeto de Extensão}, com nome, professor responsável e ano em que o projeto aderiu à campanha, que pode coordenar várias entregas. Quando a Pastoral entrega diretamente, não há projeto de extensão vinculado.
+
+\section{Modelos} \label{sec:modelos}
+
+Nesta seção são apresentados os três níveis de abstração do projeto de banco de dados, totalizando 8 entidades fortes no nível conceitual e 10 tabelas no nível lógico e de implementação, respeitando as restrições estruturais estabelecidas para o trabalho.
+
+\subsection{Modelo Conceitual: Diagrama Entidade-Relacionamento em Notação Peter Chen}
+
+O Modelo Conceitual (Figura~\ref{fig:der}) representa as entidades de negócio, seus relacionamentos e cardinalidades na notação Peter Chen. Destacam-se os relacionamentos muitos-para-muitos (\textit{contem} e \textit{entrega}) que carregam os atributos de ligação \textit{Quantidade} e \textit{Data Validade}.
+
+\begin{figure}[H]
+    \centering
+    \includesvg[inkscapelatex=false, width=\textwidth]{img/BD_TP_DER.svg}
+    \caption{Diagrama Entidade-Relacionamento (Notação Peter Chen).}
+    \label{fig:der}
+\end{figure}
+
+\subsection{Modelo Lógico: Diagrama de Esquema}
+
+O Modelo Lógico (Figura~\ref{fig:logico}) estrutura as entidades e relacionamentos do DER em tabelas relacionais. Os relacionamentos muitos-para-muitos foram convertidos nas tabelas associativas \texttt{Item\_Doacao} e \texttt{Item\_Distribuicao}, ambas dotadas de chaves primárias compostas, enquanto as chaves estrangeiras estabelecem a integridade referencial entre as 10 relações do esquema.
+
+\begin{figure}[H]
+    \centering
+    \includesvg[inkscapelatex=false, width=\textwidth]{img/BD_TP_DE.svg}
+    \caption{Modelo Lógico -- Diagrama de Esquema Relacional.}
+    \label{fig:logico}
+\end{figure}
+
+\subsection{Modelo de Implementação: Diagrama de Implementação em Notação Pé-de-Galinha}
+
+O Modelo de Implementação (Figura~\ref{fig:crowfoot}) detalha a estrutura física das tabelas adotando o padrão de nomenclatura \textit{snake\_case}, especificando os tipos de dados nativos do SGBD \textbf{PostgreSQL} (\texttt{UUID}, \texttt{VARCHAR}, \texttt{CHAR}, \texttt{INT} e \texttt{DATE}), além das restrições de chave primária (\texttt{PK}), chave estrangeira (\texttt{FK}) e cardinalidades mínimas e máximas na notação Pé-de-Galinha (\textit{Crow's Foot}).
+
+\begin{figure}[H]
+    \centering
+    \includesvg[inkscapelatex=false, width=\textwidth]{img/BD_TP_CF.svg}
+    \caption{Diagrama em Notação Pé-de-Galinha (\textit{Crow's Foot}).}
+    \label{fig:crowfoot}
+\end{figure}
+
+\section{Scripts SQL} \label{sec:scripts}
+
+\subsection{Script SQL para criação do banco de dados}
+
+O script SQL abaixo implementa a estrutura física do banco de dados no SGBD \textbf{PostgreSQL}, contemplando a criação das 10 tabelas, suas respectivas chaves primárias do tipo \texttt{UUID}, restrições de integridade referencial e regras de obrigatoriedade definidas na modelagem.
+
+\begin{lstlisting}[style=sqlstyle, caption={Script SQL para criação do banco de dados e tabelas no PostgreSQL.}, label={lst:sql}]
+-- Criação do banco de dados
+CREATE DATABASE natal_solidario;
+
+-- 1. Tabela Campus Pastoral
+CREATE TABLE campus_pastoral (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    nome_campus VARCHAR(100) NOT NULL,
+    endereco VARCHAR(255) NOT NULL,
+    ponto_coleta VARCHAR(100) NOT NULL,
+    telefone CHAR(15)
+);
+
+-- 2. Tabela Projeto de Extensão
+CREATE TABLE projeto_extensao (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    nome_projeto VARCHAR(100) NOT NULL,
+    professor_resp VARCHAR(100) NOT NULL,
+    campanha_ano INT NOT NULL
+);
+
+-- 3. Tabela Doador
+CREATE TABLE doador (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    cpf_cnpj VARCHAR(14),
+    nome VARCHAR(100) NOT NULL,
+    email VARCHAR(100),
+    tipo_doador VARCHAR(30) NOT NULL,
+    telefone CHAR(15)
+);
+
+-- 4. Tabela Receptor
+CREATE TABLE receptor (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    cpf_nis_cnpj VARCHAR(14),
+    nome VARCHAR(100) NOT NULL,
+    endereco VARCHAR(255) NOT NULL,
+    qtd_dependentes INT NOT NULL,
+    tipo_receptor VARCHAR(30) NOT NULL
+);
+
+-- 5. Tabela Categoria Item
+CREATE TABLE categoria_item (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    descricao VARCHAR(50) NOT NULL
+);
+
+-- 6. Tabela Item
+CREATE TABLE item (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id_categoria UUID NOT NULL,
+    descricao VARCHAR(100) NOT NULL,
+    CONSTRAINT fk_item_categoria FOREIGN KEY (id_categoria) 
+        REFERENCES categoria_item(id)
+);
+
+-- 7. Tabela Doação
+CREATE TABLE doacao (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id_doador UUID NOT NULL,
+    id_campus UUID NOT NULL,
+    data_doacao DATE NOT NULL,
+    CONSTRAINT fk_doacao_doador FOREIGN KEY (id_doador) 
+        REFERENCES doador(id),
+    CONSTRAINT fk_doacao_campus FOREIGN KEY (id_campus) 
+        REFERENCES campus_pastoral(id)
+);
+
+-- 8. Tabela Associativa Item_Doacao
+CREATE TABLE item_doacao (
+    id_doacao UUID NOT NULL,
+    id_item UUID NOT NULL,
+    quantidade INT NOT NULL CHECK (quantidade > 0),
+    data_validade DATE NOT NULL,
+    PRIMARY KEY (id_doacao, id_item),
+    CONSTRAINT fk_item_doacao_doacao FOREIGN KEY (id_doacao) 
+        REFERENCES doacao(id),
+    CONSTRAINT fk_item_doacao_item FOREIGN KEY (id_item) 
+        REFERENCES item(id)
+);
+
+-- 9. Tabela Distribuição
+CREATE TABLE distribuicao (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id_projeto_extensao UUID NULL,
+    id_receptor UUID NOT NULL,
+    id_campus UUID NOT NULL,
+    data_entrega DATE NOT NULL,
+    CONSTRAINT fk_distribuicao_projeto FOREIGN KEY (id_projeto_extensao) 
+        REFERENCES projeto_extensao(id),
+    CONSTRAINT fk_distribuicao_receptor FOREIGN KEY (id_receptor) 
+        REFERENCES receptor(id),
+    CONSTRAINT fk_distribuicao_campus FOREIGN KEY (id_campus) 
+        REFERENCES campus_pastoral(id)
+);
+
+-- 10. Tabela Associativa Item_Distribuicao
+CREATE TABLE item_distribuicao (
+    id_item UUID NOT NULL,
+    id_distribuicao UUID NOT NULL,
+    quantidade INT NOT NULL CHECK (quantidade > 0),
+    PRIMARY KEY (id_item, id_distribuicao),
+    CONSTRAINT fk_item_distribuicao_item FOREIGN KEY (id_item) 
+        REFERENCES item(id),
+    CONSTRAINT fk_item_distribuicao_distribuicao FOREIGN KEY (id_distribuicao) 
+        REFERENCES distribuicao(id)
+);
+\end{lstlisting}
+
+\subsection{Script SQL para população do banco de dados}
+
+O Script SQL para população do banco de dados pode ser conferido em um arquivo separado, junto com o documento.
+
+\section{Conclusão} \label{sec:conclusao}
+
+O desenvolvimento deste trabalho permitiu aplicar os fundamentos de engenharia de dados para estruturar um banco de dados relacional aderente à operação da campanha \textbf{Natal Solidário}, da Pastoral Universitária da PUC Minas. A partir do levantamento de requisitos junto às unidades pastorais, foi possível traduzir regras do mundo real, como a triagem de prazos de validade no recebimento, a ausência de kits padronizados na distribuição e a adequação à LGPD por meio de registros anônimos, em um esquema normalizado e íntegro.
+
+Na etapa prática de implementação, o banco foi construído e populado no SGBD \textbf{PostgreSQL} e validado por meio da ferramenta \textbf{DBeaver CE}. Ao executar os scripts e gerar a visualização das tabelas na notação de Crow's Foot (Figura~\ref{fig:crowfootdbeaver}), percebe-se uma grande semelhança com o diagrama documentado anteriormente, diferindo apenas em algumas conexões devido à engenharia reversa realizada automaticamente pelo programa a partir das restrições físicas do SQL. Dessa forma, os scripts transparecem corretamente as análises e diagramas montados, e oferecem uma base consistente para o controle rastreável de arrecadações e entregas sociais.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{img/BD_TP_CF_DBeaver_CE.png}
+    \caption{Visualização do DBeaver CE.}
+    \label{fig:crowfootdbeaver}
+\end{figure}
+
+\end{document}

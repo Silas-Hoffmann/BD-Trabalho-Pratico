@@ -1,0 +1,22 @@
+-- Populacao da tabela PROJETO_EXTENSAO (20 registros)
+INSERT INTO projeto_extensao (nome_projeto, professor_resp, campanha_ano) VALUES
+('Inclusão Digital na Terceira Idade', 'Prof. Dr. Carlos Eduardo Mendonça', 2021),
+('Apoio Jurídico Comunitário e Cidadania', 'Profa. Dra. Mariana Vasconcelos Lima', 2019),
+('Educação Alimentar e Segurança Nutricional', 'Profa. Ma. Fernanda Albuquerque Costa', 2022),
+('Reforço Escolar e Letramento Infantil', 'Prof. Me. Ricardo Henrique Nogueira', 2020),
+('Saúde Bucal nas Escolas Públicas', 'Profa. Dra. Patrícia Rezende Teixeira', 2018),
+('Arquitetura Solidária e Melhorias Habitacionais', 'Prof. Dr. Gustavo Andrade Ferreira', 2023),
+('Acolhimento Psicossocial a Famílias em Vulnerabilidade', 'Profa. Dra. Luciana Guimarães Rocha', 2020),
+('Fisioterapia Preventiva e Reabilitação Comunitária', 'Prof. Me. Thiago Martins Peixoto', 2021),
+('Empreendedorismo Social e Economia Solidária', 'Profa. Ma. Juliana Campos Silveira', 2024),
+('Horta Comunitária e Sustentabilidade Urbana', 'Prof. Dr. Fernando Augusto Bastos', 2022),
+('Atenção Primária à Saúde da Mulher e da Gestante', 'Profa. Dra. Camila Moreira Tavares', 2019),
+('Oficinas de Robótica e Lógica para Jovens', 'Prof. Me. Leonardo Siqueira Campos', 2025),
+('Mediação de Conflitos e Direitos Humanos', 'Profa. Dra. Beatriz Castro Menezes', 2021),
+('Cuidado Integral ao Idoso Institucionalizado', 'Profa. Ma. Renata Soares Drummond', 2018),
+('Educação Financeira para Famílias de Baixa Renda', 'Prof. Me. André Luiz Fonseca', 2023),
+('Arte, Cultura e Música na Periferia', 'Profa. Ma. Simone Vieira Cardoso', 2020),
+('Saneamento Básico e Educação Ambiental', 'Prof. Dr. Marcelo Diniz Carvalho', 2022),
+('Apoio Pedagógico a Jovens e Adultos (EJA)', 'Profa. Dra. Helena Cristina Moraes', 2024),
+('Prevenção de Doenças Crônicas e Promoção da Saúde', 'Prof. Dr. Rodrigo Tavares Pacheco', 2025),
+('Capacitação Profissional e Inserção no Mercado de Trabalho', 'Profa. Ma. Vanessa Duarte Barreto', 2026);
